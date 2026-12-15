@@ -388,7 +388,7 @@ fn sections(app: &App) -> Vec<Section> {
         Text::default()
     };
     appearance.row(translated(locale, "Theme"), detail, theme_picker);
-    let mut workspace = Section::new("Workspace");
+    let mut workspace = Section::new("Workspace".into());
     workspace.toggle("Mostrar Workspace", "Mostrar a aba de organização privada nas conversas.", |settings| &mut settings.show_workspace);
     appearance.row(
         translated(locale, "Font"),
