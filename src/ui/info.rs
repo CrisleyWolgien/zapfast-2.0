@@ -403,10 +403,11 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                 ui.heading("Workspace");
                 ui.weak("Organização privada da conversa");
                 ui.separator();
-                ui.strong("Notas privadas");
+                egui::CollapsingHeader::new("Notas privadas").id_salt(editor_id.with("Notas privadas")).default_open(true).show(ui, |ui| {
                 ui.add(egui::TextEdit::multiline(&mut editor.note).desired_width(ui.available_width().max(1.0)).desired_rows(4).hint_text("Escreva uma nota privada..."));
+                });
                 ui.separator();
-                ui.strong("Etiquetas");
+                egui::CollapsingHeader::new("Etiquetas").id_salt(editor_id.with("Etiquetas")).default_open(true).show(ui, |ui| {
                 let mut remove = None;
                 ui.horizontal_wrapped(|ui| {
                     for (index, tag) in editor.tags.iter().enumerate() {
@@ -427,9 +428,12 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                     }
                 });
                 ui.ctx().data_mut(|data| data.insert_temp(tag_id, tag));
+                });
                 ui.separator();
-                ui.strong("Checklist");
-                ui.weak(format!("{}/{} concluídos", editor.tasks.iter().filter(|(_, done)| *done).count(), editor.tasks.len()));
+                egui::CollapsingHeader::new("Checklist").id_salt(editor_id.with("Checklist")).default_open(true).show(ui, |ui| {
+                let done = editor.tasks.iter().filter(|(_, done)| *done).count();
+                ui.weak(format!("{}/{} concluídos", done, editor.tasks.len()));
+                if !editor.tasks.is_empty() { ui.add(egui::ProgressBar::new(done as f32 / editor.tasks.len() as f32).desired_width(ui.available_width()).fill(app.palette.accent)); }
                 let mut remove = None;
                 for (index, (label, done)) in editor.tasks.iter_mut().enumerate() {
                     ui.push_id(index, |ui| {
@@ -453,9 +457,9 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                     }
                 });
                 ui.ctx().data_mut(|data| data.insert_temp(task_id, task));
+                });
                 ui.separator();
-                ui.separator();
-                ui.strong("Respostas rápidas");
+                egui::CollapsingHeader::new("Respostas rápidas").id_salt(editor_id.with("Respostas rápidas")).default_open(true).show(ui, |ui| {
                 let edit_id = editor_id.with("reply-edit");
                 let mut editing = ui.ctx().data(|data| data.get_temp::<Option<usize>>(edit_id).flatten());
                 let mut remove_reply = None;
@@ -498,6 +502,7 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                     }
                 }
                 ui.weak("Respostas locais; nenhuma mensagem é enviada automaticamente.");
+                });
                 ui.separator();
                 let dirty = app.workspace_results.get(id).and_then(|r| r.as_ref().ok()) != Some(&editor);
                 if ui.add_enabled(dirty && pending.is_none(), egui::Button::new("Salvar Workspace")).clicked() {
