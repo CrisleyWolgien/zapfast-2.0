@@ -2086,7 +2086,7 @@ fn paint_row_head(
 ) -> RowLine {
     // Inset cards keep the original row geometry and hit targets, including
     // virtual scrolling and keyboard navigation.
-    let card = rect.shrink2(vec2(5.0, 3.0));
+    let card = rect.shrink2(vec2(8.0, 4.0));
     if head.selected {
         ui.painter().rect_filled(card, 10.0, palette.surface_active);
         let indicator = Rect::from_center_size(
@@ -2096,6 +2096,8 @@ fn paint_row_head(
         ui.painter().rect_filled(indicator, 2.0, palette.accent);
     } else if head.hovered {
         ui.painter().rect_filled(card, 10.0, palette.surface_hover);
+    } else if !palette.vibrant() {
+        ui.painter().rect_filled(card, 10.0, palette.surface);
     }
     let avatar_rect = row_avatar(rect);
     widgets::paint_avatar(ui, palette, avatar_rect, head.title, head.id, head.picture);
@@ -2219,10 +2221,10 @@ const MENU_MIN_WIDTH: f32 = 190.0;
 /// avatars and lines sit where the chats' do.
 pub(crate) mod row_layout {
     /// The avatar's side, and its centre's distance from the row's left.
-    pub const AVATAR: f32 = 48.0;
-    pub const AVATAR_CENTER: f32 = 38.0;
+    pub const AVATAR: f32 = 40.0;
+    pub const AVATAR_CENTER: f32 = 34.0;
     /// Where the name and the line under it start.
-    pub const TEXT_LEFT: f32 = 76.0;
+    pub const TEXT_LEFT: f32 = 64.0;
     /// The room right of the time and the badges.
     pub const RIGHT_INSET: f32 = 14.0;
     /// The top of the name, and of the line under it.
