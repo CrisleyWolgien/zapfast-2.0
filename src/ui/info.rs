@@ -340,6 +340,37 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
         (Icon::X, crate::i18n::gettext(app.locale, "Close"))
     };
     header(app, ui, icon, &close, &title, Action::CloseInfo, false);
+    let tab_id = ui.id().with(("info-workspace-tab", id));
+    let mut workspace = ui.ctx().data(|data| data.get_temp::<bool>(tab_id).unwrap_or(false));
+    ui.horizontal(|ui| {
+        ui.add_space(8.0);
+        if ui.selectable_label(!workspace, "Contato").clicked() {
+            workspace = false;
+        }
+        if ui.selectable_label(workspace, "Workspace").clicked() {
+            workspace = true;
+        }
+    });
+    ui.ctx().data_mut(|data| data.insert_temp(tab_id, workspace));
+    ui.separator();
+    if workspace {
+        Frame::new()
+            .inner_margin(Margin::symmetric(MARGIN as i8, 12))
+            .show(ui, |ui| {
+                ui.heading("Workspace");
+                ui.label("Organização privada da conversa");
+                ui.separator();
+                ui.label("Notas privadas");
+                ui.weak("Disponível após a implementação do armazenamento local.");
+                ui.separator();
+                ui.label("Etiquetas");
+                ui.separator();
+                ui.label("Lembretes e checklist");
+                ui.separator();
+                ui.label("Respostas rápidas");
+            });
+        return;
+    }
     egui::ScrollArea::vertical()
         .id_salt(("chat-info", id))
         .auto_shrink([false, false])
