@@ -2084,10 +2084,18 @@ fn paint_row_head(
     rect: Rect,
     head: &RowHead<'_>,
 ) -> RowLine {
+    // Inset cards keep the original row geometry and hit targets, including
+    // virtual scrolling and keyboard navigation.
+    let card = rect.shrink2(vec2(5.0, 3.0));
     if head.selected {
-        widgets::row_highlight(ui, palette, rect, palette.surface_active);
+        ui.painter().rect_filled(card, 10.0, palette.surface_active);
+        let indicator = Rect::from_center_size(
+            pos2(card.left() + 2.0, card.center().y),
+            vec2(3.0, 26.0),
+        );
+        ui.painter().rect_filled(indicator, 2.0, palette.accent);
     } else if head.hovered {
-        widgets::row_highlight(ui, palette, rect, palette.surface_hover);
+        ui.painter().rect_filled(card, 10.0, palette.surface_hover);
     }
     let avatar_rect = row_avatar(rect);
     widgets::paint_avatar(ui, palette, avatar_rect, head.title, head.id, head.picture);
