@@ -100,7 +100,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) -> Option<Rect> {
         return Some(ui.available_rect_before_wrap());
     }
     // Otherwise it takes a column beside the conversation, which narrows.
-    let wanted = app.settings.info_pane_width;
+    let wanted = app.settings.info_pane_width.min(340.0);
     match pane::docked(
         app,
         ui,
@@ -342,7 +342,7 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
     header(app, ui, icon, &close, &title, Action::CloseInfo, false);
     let tab_id = ui.scope_id().with(("info-workspace-tab", id));
     let mut workspace = app.settings.show_workspace && ui.ctx().data(|data| data.get_temp::<bool>(tab_id).unwrap_or(false));
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.add_space(8.0);
         if ui.selectable_label(!workspace, "Contato").clicked() {
             workspace = false;
@@ -396,15 +396,17 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                 }
             }
         }
-        egui::ScrollArea::vertical().id_salt(editor_id).show(ui, |ui| {
+        egui::ScrollArea::vertical().id_salt(editor_id).auto_shrink([false, false]).show(ui, |ui| {
             Frame::new().inner_margin(Margin::symmetric(MARGIN as i8, 12)).show(ui, |ui| {
+                ui.set_max_width(ui.available_width());
+                ui.spacing_mut().item_spacing.y = 8.0;
                 ui.heading("Workspace");
-                ui.label("Organização privada da conversa");
+                ui.weak("Organização privada da conversa");
                 ui.separator();
-                ui.label("Notas privadas");
-                ui.add(egui::TextEdit::multiline(&mut editor.note).desired_width(f32::INFINITY).desired_rows(6).hint_text("Escreva uma nota privada..."));
+                ui.strong("Notas privadas");
+                ui.add(egui::TextEdit::multiline(&mut editor.note).desired_width(ui.available_width().max(1.0)).desired_rows(6).hint_text("Escreva uma nota privada..."));
                 ui.separator();
-                ui.label("Etiquetas");
+                ui.strong("Etiquetas");
                 let mut remove = None;
                 ui.horizontal_wrapped(|ui| {
                     for (index, tag) in editor.tags.iter().enumerate() {
@@ -415,7 +417,7 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                 let tag_id = editor_id.with("tag-draft");
                 let mut tag = ui.ctx().data(|data| data.get_temp::<String>(tag_id).unwrap_or_default());
                 ui.horizontal(|ui| {
-                    ui.add(egui::TextEdit::singleline(&mut tag).desired_width((ui.available_width()-76.0).max(40.0)).hint_text("Nova etiqueta"));
+                    ui.add(egui::TextEdit::singleline(&mut tag).desired_width((ui.available_width()-100.0).max(1.0)).hint_text("Nova etiqueta"));
                     if ui.button("Adicionar").clicked() {
                         let value: String = tag.trim().chars().take(40).collect();
                         if !value.is_empty() && editor.tags.len() < 32 && !editor.tags.iter().any(|t| t.to_lowercase() == value.to_lowercase()) {
@@ -426,7 +428,7 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                 });
                 ui.ctx().data_mut(|data| data.insert_temp(tag_id, tag));
                 ui.separator();
-                ui.label("Checklist");
+                ui.strong("Checklist");
                 ui.weak(format!("{}/{} concluídos", editor.tasks.iter().filter(|(_, done)| *done).count(), editor.tasks.len()));
                 let mut remove = None;
                 for (index, (label, done)) in editor.tasks.iter_mut().enumerate() {
@@ -441,7 +443,7 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                 let task_id = editor_id.with("task-draft");
                 let mut task = ui.ctx().data(|data| data.get_temp::<String>(task_id).unwrap_or_default());
                 ui.horizontal(|ui| {
-                    ui.add(egui::TextEdit::singleline(&mut task).desired_width((ui.available_width()-76.0).max(40.0)).hint_text("Nova tarefa"));
+                    ui.add(egui::TextEdit::singleline(&mut task).desired_width((ui.available_width()-100.0).max(1.0)).hint_text("Nova tarefa"));
                     if ui.button("Adicionar").clicked() {
                         let value: String = task.trim().chars().take(160).collect();
                         if !value.is_empty() && editor.tasks.len() < 100 {
@@ -452,22 +454,13 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                 });
                 ui.ctx().data_mut(|data| data.insert_temp(task_id, task));
                 ui.separator();
-                let dirty = app.workspace_results.get(id).and_then(|r| r.as_ref().ok()) != Some(&editor);
-                if ui.add_enabled(dirty && pending.is_none(), egui::Button::new("Salvar Workspace")).clicked() {
-                    app.backend.send(crate::backend::Command::SaveWorkspace { chat: id.to_owned(), data: editor.clone() });
-                    pending = Some(editor.clone());
-                    status.clear();
-                }
-                if pending.is_some() { ui.label("Salvando..."); }
-                else if dirty { ui.label("Alterações não salvas."); }
-                if !status.is_empty() { ui.label(&status); }
                 ui.separator();
-                ui.label("Respostas rápidas");
+                ui.strong("Respostas rápidas");
                 let mut remove_reply = None;
                 let mut insert_reply = None;
                 for (index, reply) in editor.quick_replies.iter_mut().enumerate() {
                     ui.push_id(("quick-reply", index), |ui| {
-                        ui.add(egui::TextEdit::multiline(reply).desired_rows(2).desired_width(f32::INFINITY));
+                        ui.add(egui::TextEdit::multiline(reply).desired_rows(2).desired_width(ui.available_width().max(1.0)));
                         ui.horizontal(|ui| {
                             if ui.button("Copiar resposta").clicked() {
                                 insert_reply = Some(reply.clone());
@@ -487,6 +480,17 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                     }
                 }
                 ui.weak("Respostas locais; nenhuma mensagem é enviada automaticamente.");
+                ui.separator();
+                let dirty = app.workspace_results.get(id).and_then(|r| r.as_ref().ok()) != Some(&editor);
+                if ui.add_enabled(dirty && pending.is_none(), egui::Button::new("Salvar Workspace")).clicked() {
+                    app.backend.send(crate::backend::Command::SaveWorkspace { chat: id.to_owned(), data: editor.clone() });
+                    pending = Some(editor.clone());
+                    status.clear();
+                }
+                if pending.is_some() { ui.label("Salvando..."); }
+                else if dirty { ui.label("Alterações não salvas."); }
+                if !status.is_empty() { ui.label(&status); }
+
             });
         });
         ui.ctx().data_mut(|data| {
