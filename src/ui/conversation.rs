@@ -31,17 +31,17 @@ const BODY_SIZE: f32 = widgets::MESSAGE_TEXT_SIZE;
 /// bubbles 3, Messages' own spacing on the Mac
 /// (`CKUIBehaviorMac.balloonNonContiguousSpace` and
 /// `balloonContiguousSpace`).
-const RUN_GAP: f32 = 5.0;
+const RUN_GAP: f32 = 10.0;
 /// How much of the transcript's width a bubble may take in the Messages
 /// style (`CKUIBehaviorMac.balloonMaxWidthPercent`), and in WhatsApp's.
 const MESSAGES_WIDTH_SHARE: f32 = 0.65;
-const WHATSAPP_WIDTH_SHARE: f32 = 0.72;
+const WHATSAPP_WIDTH_SHARE: f32 = 0.60;
 /// The transcript's side margin in the Messages style: Messages' 11 points
 /// (`CKUIBehaviorMac.minTranscriptMarginInsets`) plus the 5 points beside
 /// each balloon's body that its tail curls into, at ZapFast's text size.
 const MESSAGES_SIDE_MARGIN: i8 = 17;
 /// The transcript's side margin in WhatsApp's style.
-const WHATSAPP_SIDE_MARGIN: i8 = 18;
+const WHATSAPP_SIDE_MARGIN: i8 = 30;
 /// Room around a Messages bubble's contents: Messages' 12 points beside its
 /// text and 7 above and below (`CKUIBehaviorMac.textBalloonPillContentInsets`)
 /// at ZapFast's text size, 13.4 and 7.8, rounded.
@@ -64,8 +64,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     if reviewing_attachments(app, &chat) {
         ui.painter()
             .rect_filled(ui.available_rect_before_wrap(), 0.0, app.palette.surface);
-    } else {
+    } else if app.palette.vibrant() {
         wallpaper::paint(ui, &app.wallpaper());
+    } else {
+        ui.painter().rect_filled(ui.available_rect_before_wrap(), 0.0, app.palette.chat);
     }
     // On a vibrant window the messages scroll on under the header, as in
     // Messages: the header and any banner go on a layer above them.
@@ -2330,12 +2332,12 @@ const COMPOSER_RADIUS: u8 = 24;
 /// Padding around the text of a one-line composer row. The row, and the send
 /// and record button, are one text line plus this; the controls are centred
 /// on it.
-const COMPOSER_PADDING: f32 = 14.0;
+const COMPOSER_PADDING: f32 = 24.0;
 /// Height of the plus and emoji buttons: a row is never shorter, or they
 /// would stretch it and pull the text off its centre.
 const COMPOSER_CONTROL: f32 = 36.0;
 /// Space between the composer's rounded field and the buttons at its ends.
-const COMPOSER_INSET: i8 = 2;
+const COMPOSER_INSET: i8 = 8;
 /// Space between the plus and emoji buttons' hit areas. Each area pads its
 /// 22-point icon by six points a side, so this leaves eight between the
 /// icons, a pair.
