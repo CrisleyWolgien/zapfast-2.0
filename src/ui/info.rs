@@ -404,7 +404,7 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                 ui.weak("Organização privada da conversa");
                 ui.separator();
                 ui.strong("Notas privadas");
-                ui.add(egui::TextEdit::multiline(&mut editor.note).desired_width(ui.available_width().max(1.0)).desired_rows(6).hint_text("Escreva uma nota privada..."));
+                ui.add(egui::TextEdit::multiline(&mut editor.note).desired_width(ui.available_width().max(1.0)).desired_rows(4).hint_text("Escreva uma nota privada..."));
                 ui.separator();
                 ui.strong("Etiquetas");
                 let mut remove = None;
@@ -456,23 +456,41 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                 ui.separator();
                 ui.separator();
                 ui.strong("Respostas rápidas");
+                let edit_id = editor_id.with("reply-edit");
+                let mut editing = ui.ctx().data(|data| data.get_temp::<Option<usize>>(edit_id).flatten());
                 let mut remove_reply = None;
                 let mut insert_reply = None;
+                let palette = app.palette;
                 for (index, reply) in editor.quick_replies.iter_mut().enumerate() {
                     ui.push_id(("quick-reply", index), |ui| {
-                        ui.add(egui::TextEdit::multiline(reply).desired_rows(2).desired_width(ui.available_width().max(1.0)));
-                        ui.horizontal(|ui| {
-                            if ui.button("Copiar resposta").clicked() {
-                                insert_reply = Some(reply.clone());
+                        Frame::new().fill(palette.surface).corner_radius(8.0)
+                            .inner_margin(Margin::same(8)).show(ui, |ui| {
+                            if editing == Some(index) {
+                                ui.add(egui::TextEdit::multiline(reply).desired_rows(2)
+                                    .desired_width(ui.available_width().max(1.0)));
+                                if ui.small_button("Concluir").clicked() { editing = None; }
+                            } else {
+                                ui.horizontal(|ui| {
+                                    let preview: String = reply.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(48).collect();
+                                    let width = (ui.available_width() - 96.0).max(1.0);
+                                    ui.add_sized([width, 24.0], egui::Label::new(if preview.is_empty() { "Sem texto".to_owned() } else { preview }).truncate());
+                                    if ui.small_button("Copiar").clicked() { insert_reply = Some(reply.clone()); }
+                                    if ui.small_button("Editar").clicked() { editing = Some(index); }
+                                    if ui.small_button("×").on_hover_text("Excluir").clicked() { remove_reply = Some(index); }
+                                });
                             }
-                            if ui.small_button("Excluir").clicked() { remove_reply = Some(index); }
                         });
                     });
                 }
-                if let Some(index) = remove_reply { editor.quick_replies.remove(index); }
-                if ui.add_enabled(editor.quick_replies.len() < 50, egui::Button::new("Nova resposta")).clicked() {
+                if let Some(index) = remove_reply {
+                    editor.quick_replies.remove(index);
+                    editing = None;
+                }
+                if ui.add_enabled(editor.quick_replies.len() < 50, egui::Button::new("+ Nova resposta")).clicked() {
+                    editing = Some(editor.quick_replies.len());
                     editor.quick_replies.push(String::new());
                 }
+                ui.ctx().data_mut(|data| data.insert_temp(edit_id, editing));
                 if let Some(reply) = insert_reply {
                     if app.open_chat.as_deref() == Some(id) && !reply.trim().is_empty() {
                         ui.ctx().copy_text(reply);
