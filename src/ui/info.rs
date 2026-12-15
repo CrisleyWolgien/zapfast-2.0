@@ -100,14 +100,16 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) -> Option<Rect> {
         return Some(ui.available_rect_before_wrap());
     }
     // Otherwise it takes a column beside the conversation, which narrows.
-    let wanted = app.settings.info_pane_width.min(340.0);
+    let wanted = 320.0;
+    let region = ui.available_rect_before_wrap();
+    if region.width() < wanted + 360.0 { return Some(region); }
     match pane::docked(
         app,
         ui,
         "chat-info-pane",
         wanted,
         pane::INFO_MIN,
-        pane::INFO_CONVERSATION_MIN,
+        360.0,
         |app, ui| contents(app, ui, false),
     ) {
         Docking::Docked { width, wanted } => {
@@ -404,7 +406,7 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                 ui.weak("Organização privada da conversa");
                 ui.separator();
                 egui::CollapsingHeader::new("Notas privadas").id_salt(editor_id.with("Notas privadas")).default_open(true).show(ui, |ui| {
-                ui.add(egui::TextEdit::multiline(&mut editor.note).desired_width(ui.available_width().max(1.0)).desired_rows(4).hint_text("Escreva uma nota privada..."));
+                ui.add(egui::TextEdit::multiline(&mut editor.note).desired_width((ui.available_width() - 16.0).max(1.0)).desired_rows(4).hint_text("Escreva uma nota privada..."));
                 });
                 ui.separator();
                 egui::CollapsingHeader::new("Etiquetas").id_salt(editor_id.with("Etiquetas")).default_open(true).show(ui, |ui| {
@@ -418,7 +420,7 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                 let tag_id = editor_id.with("tag-draft");
                 let mut tag = ui.ctx().data(|data| data.get_temp::<String>(tag_id).unwrap_or_default());
                 ui.horizontal(|ui| {
-                    ui.add(egui::TextEdit::singleline(&mut tag).desired_width((ui.available_width()-100.0).max(1.0)).hint_text("Nova etiqueta"));
+                    ui.add(egui::TextEdit::singleline(&mut tag).desired_width((ui.available_width()-120.0).max(1.0)).hint_text("Nova etiqueta"));
                     if ui.button("Adicionar").clicked() {
                         let value: String = tag.trim().chars().take(40).collect();
                         if !value.is_empty() && editor.tags.len() < 32 && !editor.tags.iter().any(|t| t.to_lowercase() == value.to_lowercase()) {
@@ -447,7 +449,7 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                 let task_id = editor_id.with("task-draft");
                 let mut task = ui.ctx().data(|data| data.get_temp::<String>(task_id).unwrap_or_default());
                 ui.horizontal(|ui| {
-                    ui.add(egui::TextEdit::singleline(&mut task).desired_width((ui.available_width()-100.0).max(1.0)).hint_text("Nova tarefa"));
+                    ui.add(egui::TextEdit::singleline(&mut task).desired_width((ui.available_width()-120.0).max(1.0)).hint_text("Nova tarefa"));
                     if ui.button("Adicionar").clicked() {
                         let value: String = task.trim().chars().take(160).collect();
                         if !value.is_empty() && editor.tasks.len() < 100 {
@@ -468,16 +470,16 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                 for (index, reply) in editor.quick_replies.iter_mut().enumerate() {
                     ui.push_id(("quick-reply", index), |ui| {
                         Frame::new().fill(palette.surface).corner_radius(8.0)
-                            .inner_margin(Margin::same(8)).show(ui, |ui| {
+                            .inner_margin(Margin::same(6)).show(ui, |ui| {
                             if editing == Some(index) {
                                 ui.add(egui::TextEdit::multiline(reply).desired_rows(2)
-                                    .desired_width(ui.available_width().max(1.0)));
+                                    .desired_width((ui.available_width() - 16.0).max(1.0)));
                                 if ui.small_button("Concluir").clicked() { editing = None; }
                             } else {
                                 ui.horizontal(|ui| {
                                     let preview: String = reply.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(48).collect();
-                                    let width = (ui.available_width() - 96.0).max(1.0);
-                                    ui.add_sized([width, 24.0], egui::Label::new(if preview.is_empty() { "Sem texto".to_owned() } else { preview }).truncate());
+                                    let width = (ui.available_width() - 150.0).max(1.0);
+                                    ui.add_sized([width, 20.0], egui::Label::new(if preview.is_empty() { "Sem texto".to_owned() } else { preview }).truncate());
                                     if ui.small_button("Copiar").clicked() { insert_reply = Some(reply.clone()); }
                                     if ui.small_button("Editar").clicked() { editing = Some(index); }
                                     if ui.small_button("×").on_hover_text("Excluir").clicked() { remove_reply = Some(index); }
