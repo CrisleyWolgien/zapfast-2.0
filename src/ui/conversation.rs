@@ -2254,7 +2254,7 @@ fn composer(app: &mut App, ui: &mut egui::Ui, chat: &Chat, review_send: Option<b
             },
                     );
                 });
-            theme::focus_outline(ui, id, pill.response.rect, if palette.vibrant() { f32::from(COMPOSER_RADIUS) } else { 12.0 });
+            theme::focus_outline(ui, id, pill.response.rect, if palette.vibrant() { f32::from(COMPOSER_RADIUS) } else { 16.0 });
             ui.ctx()
                 .data_mut(|data| data.insert_temp(composer_pill_id(), pill.response.rect));
             if (send_key || send_click)
@@ -2346,12 +2346,12 @@ const COMPOSER_RADIUS: u8 = 24;
 /// Padding around the text of a one-line composer row. The row, and the send
 /// and record button, are one text line plus this; the controls are centred
 /// on it.
-const COMPOSER_PADDING: f32 = 24.0;
+const COMPOSER_PADDING: f32 = 16.0;
 /// Height of the plus and emoji buttons: a row is never shorter, or they
 /// would stretch it and pull the text off its centre.
 const COMPOSER_CONTROL: f32 = 36.0;
 /// Space between the composer's rounded field and the buttons at its ends.
-const COMPOSER_INSET: i8 = 8;
+const COMPOSER_INSET: i8 = 10;
 /// Space between the plus and emoji buttons' hit areas. Each area pads its
 /// 22-point icon by six points a side, so this leaves eight between the
 /// icons, a pair.
@@ -2418,7 +2418,7 @@ fn composer_pill(palette: &Palette) -> Frame {
     Frame::new()
         .fill(fill)
         .stroke(edge)
-        .corner_radius(CornerRadius::same(if palette.vibrant() { COMPOSER_RADIUS } else { 12 }))
+        .corner_radius(CornerRadius::same(if palette.vibrant() { COMPOSER_RADIUS } else { 16 }))
         // The end buttons are inset by as much at the sides as above and
         // below, so they sit evenly in the rounded ends.
         .inner_margin(Margin {
