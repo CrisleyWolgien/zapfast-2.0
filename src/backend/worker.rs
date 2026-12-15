@@ -8291,6 +8291,16 @@ impl Worker {
                 });
             }
             // Stores the open chat's unsent text, or clears it when empty.
+            Command::LoadWorkspace { chat } => {
+                let result = self.archive.load_workspace(&chat)
+                    .map_err(|_| "Não foi possível carregar o Workspace.".to_owned());
+                self.emit(Event::WorkspaceLoaded { chat, result });
+            }
+            Command::SaveWorkspace { chat, data } => {
+                let result = self.archive.save_workspace(&chat, &data)
+                    .map_err(|_| "Não foi possível salvar o Workspace.".to_owned());
+                self.emit(Event::WorkspaceSaved { chat, result });
+            }
             Command::SaveDraft { chat, text } => {
                 let at = std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
