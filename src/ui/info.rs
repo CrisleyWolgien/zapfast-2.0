@@ -128,7 +128,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) -> Option<Rect> {
 
 /// The panel as a page over the whole conversation in a narrow window.
 pub fn show_overlay(app: &mut App, ctx: &egui::Context, region: Rect) {
-    let width = region.width();
+    let width = region.width().min(320.0);
     pane::overlay(app, ctx, "chat-info-overlay", width, region, |app, ui| {
         contents(app, ui, true)
     });
@@ -382,6 +382,7 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
             None => return,
         };
         let mut editor = ui.ctx().data(|data| data.get_temp::<crate::archive::WorkspaceData>(editor_id)).unwrap_or_else(|| stored.clone());
+        let previous_editor = editor.clone();
         let mut pending = ui.ctx().data(|data| data.get_temp::<Option<crate::archive::WorkspaceData>>(pending_id).flatten());
         let mut status = ui.ctx().data(|data| data.get_temp::<String>(editor_id.with("status"))).unwrap_or_default();
         if let Some(result) = app.workspace_save_results.remove(id) {
@@ -504,6 +505,7 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                             if !app.composer.is_empty() { app.composer.push(' '); }
                             app.composer.push_str(&reply);
                             app.focus_composer = true;
+                            if overlay { app.actions.push(Action::CloseInfo); }
                         }
                     }
                 }
@@ -511,13 +513,17 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                 });
                 ui.separator();
                 let dirty = app.workspace_results.get(id).and_then(|r| r.as_ref().ok()) != Some(&editor);
-                if ui.add_enabled(dirty && pending.is_none(), egui::Button::new("Salvar Workspace")).clicked() {
+                let changed = editor != previous_editor;
+                let retry = dirty && pending.is_none() && !status.is_empty() && status != "Workspace salvo.";
+                let manual = retry && ui.button("Tentar salvar novamente").clicked();
+                if dirty && (changed || manual || (pending.is_none() && !retry)) {
                     app.backend.send(crate::backend::Command::SaveWorkspace { chat: id.to_owned(), data: editor.clone() });
                     pending = Some(editor.clone());
                     status.clear();
                 }
                 if pending.is_some() { ui.label("Salvando..."); }
                 else if dirty { ui.label("Alterações não salvas."); }
+                else if status.is_empty() { ui.weak("Salvamento automático"); }
                 if !status.is_empty() { ui.label(&status); }
 
             });
