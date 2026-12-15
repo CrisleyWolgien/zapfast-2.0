@@ -463,6 +463,30 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                 if !status.is_empty() { ui.label(&status); }
                 ui.separator();
                 ui.label("Respostas rápidas");
+                let mut remove_reply = None;
+                let mut insert_reply = None;
+                for (index, reply) in editor.quick_replies.iter_mut().enumerate() {
+                    ui.push_id(("quick-reply", index), |ui| {
+                        ui.add(egui::TextEdit::multiline(reply).desired_rows(2).desired_width(f32::INFINITY));
+                        ui.horizontal(|ui| {
+                            if ui.button("Copiar resposta").clicked() {
+                                insert_reply = Some(reply.clone());
+                            }
+                            if ui.small_button("Excluir").clicked() { remove_reply = Some(index); }
+                        });
+                    });
+                }
+                if let Some(index) = remove_reply { editor.quick_replies.remove(index); }
+                if ui.add_enabled(editor.quick_replies.len() < 50, egui::Button::new("Nova resposta")).clicked() {
+                    editor.quick_replies.push(String::new());
+                }
+                if let Some(reply) = insert_reply {
+                    if app.open_chat.as_deref() == Some(id) && !reply.trim().is_empty() {
+                        ui.ctx().copy_text(reply);
+                        ui.label("Resposta copiada. Cole no campo de mensagem.");
+                    }
+                }
+                ui.weak("Respostas locais; nenhuma mensagem é enviada automaticamente.");
             });
         });
         ui.ctx().data_mut(|data| {
