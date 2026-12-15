@@ -488,11 +488,18 @@ fn destination_button(
     if ui.is_rect_visible(plate) {
         let hovered = response.hovered() || response.has_focus();
         if lit {
-            widgets::highlight_card(ui, palette, plate, palette.surface_active);
+            ui.painter().rect_filled(plate, 10.0, palette.surface_active);
+            let indicator = Rect::from_center_size(
+                egui::pos2(cell.left() + 2.0, cell.center().y),
+                vec2(3.0, 22.0),
+            );
+            ui.painter().rect_filled(indicator, 2.0, palette.accent);
         } else if hovered {
-            widgets::highlight_card(ui, palette, plate, palette.surface_hover);
+            ui.painter().rect_filled(plate, 10.0, palette.surface_hover);
         }
-        let tint = if lit || hovered {
+        let tint = if lit {
+            palette.accent
+        } else if hovered {
             palette.text
         } else {
             palette.secondary
