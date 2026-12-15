@@ -418,6 +418,47 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                 ui.weak("Etiquetas temporárias, privadas e locais.");
                 ui.separator();
                 ui.label("Lembretes e checklist");
+                let tasks_id = note_id.with("tasks");
+                let task_draft_id = tasks_id.with("draft");
+                let mut tasks = ui.ctx().data(|data| data.get_temp::<Vec<(String, bool)>>(tasks_id).unwrap_or_default());
+                let mut task_draft = ui.ctx().data(|data| data.get_temp::<String>(task_draft_id).unwrap_or_default());
+                let completed = tasks.iter().filter(|(_, done)| *done).count();
+                ui.weak(format!("{completed}/{} concluídos", tasks.len()));
+                let mut remove_task = None;
+                for (index, (label, done)) in tasks.iter_mut().enumerate() {
+                    ui.push_id(index, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.checkbox(done, label.as_str());
+                            if ui.small_button("×").on_hover_text("Remover tarefa").clicked() {
+                                remove_task = Some(index);
+                            }
+                        });
+                    });
+                }
+                if let Some(index) = remove_task {
+                    tasks.remove(index);
+                }
+                ui.horizontal(|ui| {
+                    let response = ui.add(
+                        egui::TextEdit::singleline(&mut task_draft)
+                            .id(task_draft_id.with("editor"))
+                            .desired_width((ui.available_width() - 76.0).max(40.0))
+                            .hint_text("Nova tarefa"),
+                    );
+                    let enter = response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
+                    if ui.button("Adicionar").clicked() || enter {
+                        let label: String = task_draft.trim().chars().take(160).collect();
+                        if !label.is_empty() && tasks.len() < 100 {
+                            tasks.push((label, false));
+                            task_draft.clear();
+                        }
+                    }
+                });
+                ui.ctx().data_mut(|data| {
+                    data.insert_temp(tasks_id, tasks);
+                    data.insert_temp(task_draft_id, task_draft);
+                });
+                ui.weak("Checklist temporário, sem notificações agendadas.");
                 ui.separator();
                 ui.label("Respostas rápidas");
             });
