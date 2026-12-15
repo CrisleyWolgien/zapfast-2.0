@@ -4470,6 +4470,12 @@ impl App {
                     }
                 }
             }
+            Event::WorkspaceLoaded { chat, result } => {
+                self.workspace_results.insert(chat, result);
+            }
+            Event::WorkspaceSaved { chat, result } => {
+                self.workspace_save_results.insert(chat, result);
+            }
             Event::Drafts(drafts) => {
                 // Unsent text stored by an earlier session. Text typed in
                 // this session wins over the stored copy.
