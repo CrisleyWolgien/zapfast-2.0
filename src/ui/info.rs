@@ -378,6 +378,44 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                 ui.weak("Nota temporária: não é enviada ao WhatsApp e será perdida ao fechar o aplicativo.");
                 ui.separator();
                 ui.label("Etiquetas");
+                // Keep private tags separate from WhatsApp labels and scoped
+                // to the account and conversation, just like private notes.
+                let tags_id = note_id.with("tags");
+                let draft_id = tags_id.with("draft");
+                let mut tags = ui.ctx().data(|data| data.get_temp::<Vec<String>>(tags_id).unwrap_or_default());
+                let mut draft = ui.ctx().data(|data| data.get_temp::<String>(draft_id).unwrap_or_default());
+                let mut remove = None;
+                ui.horizontal_wrapped(|ui| {
+                    for (index, tag) in tags.iter().enumerate() {
+                        if ui.button(format!("{tag} ×")).on_hover_text("Remover etiqueta").clicked() {
+                            remove = Some(index);
+                        }
+                    }
+                });
+                if let Some(index) = remove {
+                    tags.remove(index);
+                }
+                ui.horizontal(|ui| {
+                    let response = ui.add(
+                        egui::TextEdit::singleline(&mut draft)
+                            .id(draft_id.with("editor"))
+                            .desired_width((ui.available_width() - 76.0).max(40.0))
+                            .hint_text("Nova etiqueta"),
+                    );
+                    let enter = response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
+                    if ui.button("Adicionar").clicked() || enter {
+                        let tag: String = draft.trim().chars().take(40).collect();
+                        if !tag.is_empty() && tags.len() < 32 && !tags.iter().any(|existing| existing.to_lowercase() == tag.to_lowercase()) {
+                            tags.push(tag);
+                            draft.clear();
+                        }
+                    }
+                });
+                ui.ctx().data_mut(|data| {
+                    data.insert_temp(tags_id, tags);
+                    data.insert_temp(draft_id, draft);
+                });
+                ui.weak("Etiquetas temporárias, privadas e locais.");
                 ui.separator();
                 ui.label("Lembretes e checklist");
                 ui.separator();
