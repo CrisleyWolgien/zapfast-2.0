@@ -2397,12 +2397,12 @@ fn composer_pill(palette: &Palette) -> Frame {
     let (fill, edge) = if palette.vibrant() {
         (palette.glass(), palette.glass_edge())
     } else {
-        (palette.bubble_in, Stroke::NONE)
+        (palette.surface, Stroke::new(1.0, palette.outline))
     };
     Frame::new()
         .fill(fill)
         .stroke(edge)
-        .corner_radius(CornerRadius::same(COMPOSER_RADIUS))
+        .corner_radius(CornerRadius::same(if palette.vibrant() { COMPOSER_RADIUS } else { 12 }))
         // The end buttons are inset by as much at the sides as above and
         // below, so they sit evenly in the rounded ends.
         .inner_margin(Margin {
@@ -6219,6 +6219,10 @@ fn bubble_frame(
         }
     });
     if fill != Color32::TRANSPARENT && ui.is_rect_visible(inner.response.rect) {
+        // The graphite layout uses flat, rounded message cards.
+        if !palette.vibrant() {
+            ui.painter().set(backdrop, egui::Shape::rect_filled(inner.response.rect, 12.0, fill));
+        } else {
         ui.painter().set(
             backdrop,
             widgets::bubble_shape(
@@ -6231,6 +6235,7 @@ fn bubble_frame(
                 ui.clip_rect().y_range(),
             ),
         );
+        }
     }
     ui.ctx()
         .data_mut(|data| data.insert_temp(rect_id, inner.response.rect));
