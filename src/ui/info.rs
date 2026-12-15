@@ -340,7 +340,7 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
         (Icon::X, crate::i18n::gettext(app.locale, "Close"))
     };
     header(app, ui, icon, &close, &title, Action::CloseInfo, false);
-    let tab_id = ui.id().with(("info-workspace-tab", id));
+    let tab_id = ui.scope_id().with(("info-workspace-tab", id));
     let mut workspace = app.settings.show_workspace && ui.ctx().data(|data| data.get_temp::<bool>(tab_id).unwrap_or(false));
     ui.horizontal(|ui| {
         ui.add_space(8.0);
@@ -355,7 +355,7 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
     ui.separator();
     if workspace {
         let account_id = app.account().id.clone();
-        let editor_id = egui::Id::new(("workspace-editor", format!("{account_id:?}"), id));
+        let editor_id = egui::Id::unique(("workspace-editor", format!("{account_id:?}"), id));
         let requested_id = editor_id.with("requested");
         let pending_id = editor_id.with("pending");
         if !app.workspace_results.contains_key(id) {
@@ -380,7 +380,7 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
             None => return,
         };
         let mut editor = ui.ctx().data(|data| data.get_temp::<crate::archive::WorkspaceData>(editor_id)).unwrap_or_else(|| stored.clone());
-        let mut pending = ui.ctx().data(|data| data.get_temp::<crate::archive::WorkspaceData>(pending_id));
+        let mut pending = ui.ctx().data(|data| data.get_temp::<Option<crate::archive::WorkspaceData>>(pending_id).flatten());
         let mut status = ui.ctx().data(|data| data.get_temp::<String>(editor_id.with("status"))).unwrap_or_default();
         if let Some(result) = app.workspace_save_results.remove(id) {
             match result {
