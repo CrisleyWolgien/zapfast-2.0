@@ -67,6 +67,51 @@ pub struct Archive {
     connection: Connection,
 }
 
+/// Local-only Workspace data, stored inside the account's encrypted archive.
+#[derive(Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct WorkspaceData {
+    pub note: String,
+    pub tags: Vec<String>,
+    pub tasks: Vec<(String, bool)>,
+}
+
+impl Archive {
+    pub fn load_workspace(&self, chat: &str) -> anyhow::Result<WorkspaceData> {
+        let raw = self.meta(&format!("workspace:v1:{chat}"))?;
+        match raw {
+            Some(raw) => Ok(serde_json::from_str(&raw)?),
+            None => Ok(WorkspaceData::default()),
+        }
+    }
+
+    pub fn save_workspace(&self, chat: &str, data: &WorkspaceData) -> anyhow::Result<()> {
+        let raw = serde_json::to_string(data)?;
+        self.set_meta(&format!("workspace:v1:{chat}"), &raw)?;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod workspace_tests {
+    use super::*;
+
+    #[test]
+    fn workspace_round_trip_and_chat_isolation() {
+        let archive = Archive::in_memory().unwrap();
+        let data = WorkspaceData {
+            note: "private test note".into(),
+            tags: vec!["test".into()],
+            tasks: vec![("task".into(), true)],
+        };
+        archive.save_workspace("chat-a", &data).unwrap();
+        assert!(archive.load_workspace("chat-a").unwrap() == data);
+        assert!(archive.load_workspace("chat-b").unwrap() == WorkspaceData::default());
+        archive.save_workspace("chat-a", &WorkspaceData::default()).unwrap();
+        assert!(archive.load_workspace("chat-a").unwrap() == WorkspaceData::default());
+    }
+}
+
+
 pub type Result<T> = std::result::Result<T, rusqlite::Error>;
 
 /// Writes that commit together, or not at all.
