@@ -341,13 +341,13 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
     };
     header(app, ui, icon, &close, &title, Action::CloseInfo, false);
     let tab_id = ui.id().with(("info-workspace-tab", id));
-    let mut workspace = ui.ctx().data(|data| data.get_temp::<bool>(tab_id).unwrap_or(false));
+    let mut workspace = app.settings.show_workspace && ui.ctx().data(|data| data.get_temp::<bool>(tab_id).unwrap_or(false));
     ui.horizontal(|ui| {
         ui.add_space(8.0);
         if ui.selectable_label(!workspace, "Contato").clicked() {
             workspace = false;
         }
-        if ui.selectable_label(workspace, "Workspace").clicked() {
+        if app.settings.show_workspace && ui.selectable_label(workspace, "Workspace").clicked() {
             workspace = true;
         }
     });
