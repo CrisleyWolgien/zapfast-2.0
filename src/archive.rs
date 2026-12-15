@@ -75,6 +75,8 @@ pub struct WorkspaceData {
     pub tasks: Vec<(String, bool)>,
     #[serde(default)]
     pub quick_replies: Vec<String>,
+    #[serde(default)]
+    pub reminders: Vec<(String, String, bool)>,
 }
 
 impl std::fmt::Debug for WorkspaceData {
@@ -111,6 +113,7 @@ mod workspace_tests {
             tags: vec!["test".into()],
             tasks: vec![("task".into(), true)],
             quick_replies: vec!["reply".into()],
+            reminders: vec![("Retornar".into(), "2027-01-01 09:00".into(), false)],
         };
         archive.save_workspace("chat-a", &data).unwrap();
         assert!(archive.load_workspace("chat-a").unwrap() == data);
