@@ -478,11 +478,12 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                             } else {
                                 ui.horizontal(|ui| {
                                     let preview: String = reply.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(48).collect();
-                                    let width = (ui.available_width() - 150.0).max(1.0);
-                                    ui.add_sized([width, 20.0], egui::Label::new(if preview.is_empty() { "Sem texto".to_owned() } else { preview }).truncate());
-                                    if ui.small_button("Copiar").clicked() { insert_reply = Some(reply.clone()); }
-                                    if ui.small_button("Editar").clicked() { editing = Some(index); }
-                                    if ui.small_button("×").on_hover_text("Excluir").clicked() { remove_reply = Some(index); }
+                                    let width = (ui.available_width() - 76.0).max(1.0);
+                                    if ui.add_sized([width, 24.0], egui::Button::new(egui::RichText::new(if preview.is_empty() { "Sem texto".to_owned() } else { preview })).truncate().frame(false)).on_hover_text(reply.as_str()).clicked() {
+                                        insert_reply = Some(reply.clone());
+                                    }
+                                    if theme::icon_button(ui, Icon::Pencil, 14.0, palette.secondary, palette.text, "Editar").clicked() { editing = Some(index); }
+                                    if theme::icon_button(ui, Icon::X, 14.0, palette.secondary, palette.danger, "Excluir").clicked() { remove_reply = Some(index); }
                                 });
                             }
                         });
@@ -499,11 +500,14 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                 ui.ctx().data_mut(|data| data.insert_temp(edit_id, editing));
                 if let Some(reply) = insert_reply {
                     if app.open_chat.as_deref() == Some(id) && !reply.trim().is_empty() {
-                        ui.ctx().copy_text(reply);
-                        ui.label("Resposta copiada. Cole no campo de mensagem.");
+                        if app.editing.is_none() {
+                            if !app.composer.is_empty() { app.composer.push(' '); }
+                            app.composer.push_str(&reply);
+                            app.focus_composer = true;
+                        }
                     }
                 }
-                ui.weak("Respostas locais; nenhuma mensagem é enviada automaticamente.");
+                ui.weak("Clique para inserir no campo de mensagem.");
                 });
                 ui.separator();
                 let dirty = app.workspace_results.get(id).and_then(|r| r.as_ref().ok()) != Some(&editor);
