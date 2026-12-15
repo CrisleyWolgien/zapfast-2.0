@@ -361,7 +361,21 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                 ui.label("Organização privada da conversa");
                 ui.separator();
                 ui.label("Notas privadas");
-                ui.weak("Disponível após a implementação do armazenamento local.");
+                // Session-only until the encrypted archive integration lands.
+                // Scope the buffer to both account and conversation.
+                let note_id = egui::Id::unique(("workspace-note", format!("{:?}", app.account().id), id));
+                let mut note = ui.ctx().data(|data| data.get_temp::<String>(note_id).unwrap_or_default());
+                let response = ui.add(
+                    egui::TextEdit::multiline(&mut note)
+                        .id(note_id.with("editor"))
+                        .desired_width(f32::INFINITY)
+                        .desired_rows(6)
+                        .hint_text("Escreva uma nota privada..."),
+                );
+                if response.changed() {
+                    ui.ctx().data_mut(|data| data.insert_temp(note_id, note));
+                }
+                ui.weak("Nota temporária: não é enviada ao WhatsApp e será perdida ao fechar o aplicativo.");
                 ui.separator();
                 ui.label("Etiquetas");
                 ui.separator();
