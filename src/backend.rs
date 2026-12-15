@@ -1957,6 +1957,8 @@ pub struct Backend {
     demo_events: Option<std::sync::mpsc::Sender<Event>>,
     #[cfg(any(test, feature = "demo"))]
     demo_waker: Waker,
+    #[cfg(any(test, feature = "demo"))]
+    demo_workspace: std::sync::Mutex<std::collections::HashMap<ChatId, crate::archive::WorkspaceData>>,
 }
 
 impl Backend {
@@ -1999,6 +2001,8 @@ impl Backend {
             demo_events: None,
             #[cfg(any(test, feature = "demo"))]
             demo_waker: Waker::default(),
+            #[cfg(any(test, feature = "demo"))]
+            demo_workspace: Default::default(),
         }
     }
 
@@ -2019,6 +2023,8 @@ impl Backend {
                 demo_events: Some(event_tx.clone()),
                 #[cfg(any(test, feature = "demo"))]
                 demo_waker: Waker::default(),
+            #[cfg(any(test, feature = "demo"))]
+            demo_workspace: Default::default(),
             },
             event_tx,
         )
@@ -2066,6 +2072,24 @@ impl Backend {
     /// Queue runtime work, or handle local preview work in an offline demo.
     pub fn send(&self, command: Command) {
         if self.offline && !matches!(command, Command::Shutdown) {
+            #[cfg(any(test, feature = "demo"))]
+            if self.demo_events.is_some() {
+                match &command {
+                    Command::LoadWorkspace { chat } => {
+                        let data = self.demo_workspace.lock().unwrap_or_else(|p| p.into_inner())
+                            .get(chat).cloned().unwrap_or_default();
+                        self.deliver_demo_event(Event::WorkspaceLoaded { chat: chat.clone(), result: Ok(data) });
+                        return;
+                    }
+                    Command::SaveWorkspace { chat, data } => {
+                        self.demo_workspace.lock().unwrap_or_else(|p| p.into_inner())
+                            .insert(chat.clone(), data.clone());
+                        self.deliver_demo_event(Event::WorkspaceSaved { chat: chat.clone(), result: Ok(()) });
+                        return;
+                    }
+                    _ => {}
+                }
+            }
             #[cfg(any(test, feature = "demo"))]
             if let Command::PreparePicturePreview {
                 target,
