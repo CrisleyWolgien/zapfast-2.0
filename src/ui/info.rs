@@ -516,7 +516,7 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                 let changed = editor != previous_editor;
                 let retry = dirty && pending.is_none() && !status.is_empty() && status != "Workspace salvo.";
                 let manual = retry && ui.button("Tentar salvar novamente").clicked();
-                if dirty && (changed || manual || (pending.is_none() && !retry)) {
+                if dirty && pending.is_none() && (changed || manual || !retry) {
                     app.backend.send(crate::backend::Command::SaveWorkspace { chat: id.to_owned(), data: editor.clone() });
                     pending = Some(editor.clone());
                     status.clear();
