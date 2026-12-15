@@ -35,13 +35,13 @@ const RUN_GAP: f32 = 10.0;
 /// How much of the transcript's width a bubble may take in the Messages
 /// style (`CKUIBehaviorMac.balloonMaxWidthPercent`), and in WhatsApp's.
 const MESSAGES_WIDTH_SHARE: f32 = 0.65;
-const WHATSAPP_WIDTH_SHARE: f32 = 0.60;
+const WHATSAPP_WIDTH_SHARE: f32 = 0.78;
 /// The transcript's side margin in the Messages style: Messages' 11 points
 /// (`CKUIBehaviorMac.minTranscriptMarginInsets`) plus the 5 points beside
 /// each balloon's body that its tail curls into, at ZapFast's text size.
 const MESSAGES_SIDE_MARGIN: i8 = 17;
 /// The transcript's side margin in WhatsApp's style.
-const WHATSAPP_SIDE_MARGIN: i8 = 30;
+const WHATSAPP_SIDE_MARGIN: i8 = 18;
 /// Room around a Messages bubble's contents: Messages' 12 points beside its
 /// text and 7 above and below (`CKUIBehaviorMac.textBalloonPillContentInsets`)
 /// at ZapFast's text size, 13.4 and 7.8, rounded.
@@ -2254,7 +2254,7 @@ fn composer(app: &mut App, ui: &mut egui::Ui, chat: &Chat, review_send: Option<b
             },
                     );
                 });
-            theme::focus_outline(ui, id, pill.response.rect, if palette.vibrant() { f32::from(COMPOSER_RADIUS) } else { 16.0 });
+            theme::focus_outline(ui, id, pill.response.rect, if palette.vibrant() { f32::from(COMPOSER_RADIUS) } else { 10.0 });
             ui.ctx()
                 .data_mut(|data| data.insert_temp(composer_pill_id(), pill.response.rect));
             if (send_key || send_click)
@@ -2351,7 +2351,7 @@ const COMPOSER_PADDING: f32 = 16.0;
 /// would stretch it and pull the text off its centre.
 const COMPOSER_CONTROL: f32 = 36.0;
 /// Space between the composer's rounded field and the buttons at its ends.
-const COMPOSER_INSET: i8 = 10;
+const COMPOSER_INSET: i8 = 8;
 /// Space between the plus and emoji buttons' hit areas. Each area pads its
 /// 22-point icon by six points a side, so this leaves eight between the
 /// icons, a pair.
@@ -2418,7 +2418,7 @@ fn composer_pill(palette: &Palette) -> Frame {
     Frame::new()
         .fill(fill)
         .stroke(edge)
-        .corner_radius(CornerRadius::same(if palette.vibrant() { COMPOSER_RADIUS } else { 16 }))
+        .corner_radius(CornerRadius::same(if palette.vibrant() { COMPOSER_RADIUS } else { 10 }))
         // The end buttons are inset by as much at the sides as above and
         // below, so they sit evenly in the rounded ends.
         .inner_margin(Margin {
