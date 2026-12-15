@@ -1,0 +1,35 @@
+name: Windows redesign build
+on:
+  push:
+    branches: [redesign]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-redesign-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain
+        run: rustup show
+      - name: Ensure Perl
+        shell: pwsh
+        run: |
+          if (-not (Get-Command perl -ErrorAction SilentlyContinue)) {
+            choco install strawberryperl -y
+            "C:\Strawberry\perl\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          }
+      - uses: Swatinem/rust-cache@v2
+      - name: Build Windows executable
+        run: cargo build --locked --features demo -j 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zapfast-windows-demo
+          path: target/debug/zapfast.exe
+          if-no-files-found: error
+      - name: Automated tests
+        run: cargo test --locked --features demo -j 2
