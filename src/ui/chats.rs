@@ -2005,6 +2005,13 @@ fn row(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> egui::Response {
             widgets::line(ui, "", theme::regular(13.0), preview_color, 1.0, 1)
         };
         preview.paint(ui, pos2(x, line_y), preview_color);
+        if let Some(Ok(workspace)) = app.workspace_results.get(&chat.id) {
+            for (index, tag) in workspace.tags.iter().take(3).enumerate() {
+                let colors = [palette.accent, palette.warning, palette.link];
+                let hash = tag.bytes().fold(0usize, |acc, byte| acc.wrapping_add(byte as usize));
+                ui.painter().circle_filled(pos2(rect.left() + 12.0 + index as f32 * 9.0, rect.bottom() - 6.0), 3.0, colors[hash % colors.len()]);
+            }
+        }
     }
     let response = response.on_hover_cursor(egui::CursorIcon::PointingHand);
     if let Some((area, prefix, full)) = full_preview {
