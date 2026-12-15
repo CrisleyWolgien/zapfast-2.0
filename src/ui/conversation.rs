@@ -383,7 +383,7 @@ fn controls_width(buttons: f32, vibrant: bool) -> f32 {
 /// Whether a header `width` wide holds the avatar, a readable name and
 /// `buttons` and `extra` more on their right.
 fn header_fits(width: f32, buttons: f32, extra: f32, vibrant: bool) -> bool {
-    const AVATAR: f32 = 40.0 + 14.0;
+    const AVATAR: f32 = 48.0 + 14.0;
     const NAME: f32 = 140.0;
     width >= AVATAR + NAME + controls_width(buttons, vibrant) + extra
 }
@@ -437,7 +437,7 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                 } else {
                     palette.panel
                 })
-                .inner_margin(Margin::symmetric(14, 8)),
+                .inner_margin(Margin::symmetric(20, 12)),
         )
         .show(ui, |ui| {
             // The chat list, expanded or collapsed, clears the traffic lights.
@@ -481,7 +481,7 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                 let community = app.community_of_chat(chat).cloned();
                 let community_button = if community.is_some() { 1.0 } else { 0.0 };
                 let extra = room.right + caption_gap(room.right);
-                let buttons = if narrow { 3.0 } else { 2.0 } + call_buttons + community_button;
+                let buttons = if narrow { 3.0 } else { 3.0 } + call_buttons + community_button;
                 // In a narrow pane, or on vibrant glass, which takes more room,
                 // Search and the call buttons go into More rather than push
                 // the name under them.
@@ -514,7 +514,7 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                                     &palette,
                                     &title,
                                     &chat.id,
-                                    40.0,
+                                    if palette.vibrant() { 40.0 } else { 48.0 },
                                     picture.as_deref(),
                                 );
                                 avatar = avatar_response.rect;
@@ -526,7 +526,7 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                                     );
                                 }
                                 // Room for the name's glass pill to clear the avatar.
-                                ui.add_space(if palette.vibrant() { 14.0 } else { 4.0 });
+                                ui.add_space(if palette.vibrant() { 14.0 } else { 10.0 });
                                 ui.vertical(|ui| {
                                     let width = ui.available_width().max(80.0);
                                     ui.set_max_width(width);
@@ -581,7 +581,7 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                                                     theme::semibold(if palette.vibrant() {
                                                         14.0
                                                     } else {
-                                                        15.0
+                                                        17.0
                                                     }),
                                                     palette.text,
                                                 )
@@ -673,6 +673,20 @@ fn header(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> Rect {
                             .set(more_glass, glass_button(&palette, more.rect));
                     }
                     let info_label = crate::i18n::gettext(app.locale, "Info");
+                    if !narrow {
+                        let info_button = theme::icon_button(
+                            ui, Icon::Info, 20.0,
+                            if app.info_visible() { palette.accent } else { palette.secondary },
+                            palette.text, info_label.as_ref(),
+                        );
+                        if info_button.clicked() {
+                            app.actions.push(if app.info_visible() {
+                                Action::CloseInfo
+                            } else {
+                                Action::OpenInfo(chat.id.clone())
+                            });
+                        }
+                    }
                     let pin_label = if chat.pinned {
                         crate::i18n::gettext(app.locale, "Unpin")
                     } else {
@@ -2240,7 +2254,7 @@ fn composer(app: &mut App, ui: &mut egui::Ui, chat: &Chat, review_send: Option<b
             },
                     );
                 });
-            theme::focus_outline(ui, id, pill.response.rect, f32::from(COMPOSER_RADIUS));
+            theme::focus_outline(ui, id, pill.response.rect, if palette.vibrant() { f32::from(COMPOSER_RADIUS) } else { 12.0 });
             ui.ctx()
                 .data_mut(|data| data.insert_temp(composer_pill_id(), pill.response.rect));
             if (send_key || send_click)
@@ -6010,10 +6024,10 @@ fn text_margin(palette: &Palette) -> Margin {
         // of the bubble in Segoe UI and half a point low in Inter, where 6
         // above and 5 below left it a point low (#947).
         Margin {
-            left: 10,
-            right: 10,
-            top: 5,
-            bottom: 5,
+            left: 14,
+            right: 14,
+            top: 9,
+            bottom: 9,
         }
     }
 }
@@ -11071,7 +11085,7 @@ pub(crate) const PICTURE_HEIGHT: f32 = 440.0;
 const STICKER_SIDE: f32 = 180.0;
 /// Height of a header row, the chat list's and the conversation's alike, so
 /// their titles share a centre line.
-pub(crate) const HEADER_ROW: f32 = 44.0;
+pub(crate) const HEADER_ROW: f32 = 52.0;
 
 /// Fits an image within bounds without upscaling and with a readable minimum.
 fn fit_picture(width: f32, height: f32, max_width: f32, max_height: f32) -> Vec2 {
