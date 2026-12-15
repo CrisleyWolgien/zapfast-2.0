@@ -462,6 +462,32 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
                 ui.ctx().data_mut(|data| data.insert_temp(task_id, task));
                 });
                 ui.separator();
+                egui::CollapsingHeader::new("Lembretes").id_salt(editor_id.with("reminders")).default_open(false).show(ui, |ui| {
+                    let mut remove = None;
+                    for (index, (label, date, done)) in editor.reminders.iter_mut().enumerate() {
+                        ui.push_id(("reminder", index), |ui| {
+                            ui.horizontal(|ui| {
+                                ui.checkbox(done, label.as_str());
+                                if ui.small_button("×").clicked() { remove = Some(index); }
+                            });
+                            ui.weak(date.as_str());
+                        });
+                    }
+                    if let Some(index) = remove { editor.reminders.remove(index); }
+                    let key = editor_id.with("reminder-draft");
+                    let (mut label, mut date) = ui.ctx().data(|d| d.get_temp::<(String, String)>(key).unwrap_or_default());
+                    ui.add(egui::TextEdit::singleline(&mut label).hint_text("Descrição").desired_width((ui.available_width()-16.0).max(1.0)));
+                    ui.add(egui::TextEdit::singleline(&mut date).hint_text("AAAA-MM-DD HH:MM").desired_width((ui.available_width()-16.0).max(1.0)));
+                    let valid = date.replace(' ', "T").parse::<jiff::civil::DateTime>().is_ok();
+                    if ui.add_enabled(valid && !label.trim().is_empty() && editor.reminders.len() < 100, egui::Button::new("Adicionar lembrete")).clicked() {
+                        editor.reminders.push((label.trim().chars().take(160).collect(), date.trim().to_owned(), false));
+                        label.clear();
+                        date.clear();
+                    }
+                    ui.ctx().data_mut(|d| d.insert_temp(key, (label, date)));
+                    ui.weak("Lembretes locais, sem notificações automáticas.");
+                });
+                ui.separator();
                 egui::CollapsingHeader::new("Respostas rápidas").id_salt(editor_id.with("Respostas rápidas")).default_open(true).show(ui, |ui| {
                 let edit_id = editor_id.with("reply-edit");
                 let mut editing = ui.ctx().data(|data| data.get_temp::<Option<usize>>(edit_id).flatten());
