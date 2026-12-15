@@ -166,6 +166,9 @@ pub struct SendTurn {
 
 #[derive(Debug)]
 pub enum Command {
+    LoadWorkspace { chat: ChatId },
+    SaveWorkspace { chat: ChatId, data: crate::archive::WorkspaceData },
+
     FetchBlocklist,
     SetBlocked {
         chat: ChatId,
@@ -1342,6 +1345,9 @@ pub enum Command {
 
 #[derive(Debug)]
 pub enum Event {
+    WorkspaceLoaded { chat: ChatId, result: Result<crate::archive::WorkspaceData, String> },
+    WorkspaceSaved { chat: ChatId, result: Result<(), String> },
+
     Blocklist {
         state: crate::blocking::Blocklist,
         error: Option<crate::blocking::Failure>,
