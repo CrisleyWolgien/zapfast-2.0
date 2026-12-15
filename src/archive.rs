@@ -75,6 +75,12 @@ pub struct WorkspaceData {
     pub tasks: Vec<(String, bool)>,
 }
 
+impl std::fmt::Debug for WorkspaceData {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("WorkspaceData([private])")
+    }
+}
+
 impl Archive {
     pub fn load_workspace(&self, chat: &str) -> anyhow::Result<WorkspaceData> {
         let raw = self.meta(&format!("workspace:v1:{chat}"))?;
