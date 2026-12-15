@@ -17,11 +17,11 @@ use super::focus::{Stop, TabStop};
 use super::widgets;
 
 /// Width of the rail, on every platform.
-pub const WIDTH: f32 = 72.0;
+pub const WIDTH: f32 = 56.0;
 /// Height of the cell that holds the button bringing the chat list back.
 const CELL: f32 = 48.0;
 /// The lit square behind a destination's icon.
-const PLATE: f32 = 44.0;
+const PLATE: f32 = 36.0;
 /// A destination's icon.
 const ICON: f32 = 20.0;
 /// Our avatar at the foot of the rail.
@@ -29,7 +29,7 @@ const AVATAR: f32 = 32.0;
 /// Room around every plate: above the first, between each and the next, below
 /// the avatar, and beside each (the rail is a plate and twice this wide), so a
 /// plate sits as far from the window's top and bottom as from its side.
-const GAP: f32 = 12.0;
+const GAP: f32 = 8.0;
 /// The least room between a destination's count and the rail's right edge.
 const BADGE_MARGIN: f32 = 2.0;
 /// The least height the chats' avatars take. If the rail cannot fit this
