@@ -354,114 +354,122 @@ fn overview(app: &mut App, ui: &mut egui::Ui, id: &str, overlay: bool) {
     ui.ctx().data_mut(|data| data.insert_temp(tab_id, workspace));
     ui.separator();
     if workspace {
-        Frame::new()
-            .inner_margin(Margin::symmetric(MARGIN as i8, 12))
-            .show(ui, |ui| {
+        let account_id = app.account().id.clone();
+        let editor_id = egui::Id::new(("workspace-editor", format!("{account_id:?}"), id));
+        let requested_id = editor_id.with("requested");
+        let pending_id = editor_id.with("pending");
+        if !app.workspace_results.contains_key(id) {
+            let requested = ui.ctx().data(|data| data.get_temp::<bool>(requested_id).unwrap_or(false));
+            if !requested || ui.button("Tentar carregar novamente").clicked() {
+                app.backend.send(crate::backend::Command::LoadWorkspace { chat: id.to_owned() });
+                ui.ctx().data_mut(|data| data.insert_temp(requested_id, true));
+            }
+            ui.label("Carregando Workspace...");
+            return;
+        }
+        let stored = match app.workspace_results.get(id).cloned() {
+            Some(Ok(data)) => data,
+            Some(Err(error)) => {
+                ui.label(error);
+                if ui.button("Tentar novamente").clicked() {
+                    app.workspace_results.remove(id);
+                    ui.ctx().data_mut(|data| data.insert_temp(requested_id, false));
+                }
+                return;
+            }
+            None => return,
+        };
+        let mut editor = ui.ctx().data(|data| data.get_temp::<crate::archive::WorkspaceData>(editor_id)).unwrap_or_else(|| stored.clone());
+        let mut pending = ui.ctx().data(|data| data.get_temp::<crate::archive::WorkspaceData>(pending_id));
+        let mut status = ui.ctx().data(|data| data.get_temp::<String>(editor_id.with("status"))).unwrap_or_default();
+        if let Some(result) = app.workspace_save_results.remove(id) {
+            match result {
+                Ok(()) => {
+                    if let Some(saved) = pending.take() {
+                        app.workspace_results.insert(id.to_owned(), Ok(saved));
+                    }
+                    status = "Workspace salvo.".to_owned();
+                }
+                Err(error) => {
+                    pending = None;
+                    status = error;
+                }
+            }
+        }
+        egui::ScrollArea::vertical().id_salt(editor_id).show(ui, |ui| {
+            Frame::new().inner_margin(Margin::symmetric(MARGIN as i8, 12)).show(ui, |ui| {
                 ui.heading("Workspace");
                 ui.label("Organização privada da conversa");
                 ui.separator();
                 ui.label("Notas privadas");
-                // Session-only until the encrypted archive integration lands.
-                // Scope the buffer to both account and conversation.
-                let note_id = egui::Id::unique(("workspace-note", format!("{:?}", app.account().id), id));
-                let mut note = ui.ctx().data(|data| data.get_temp::<String>(note_id).unwrap_or_default());
-                let response = ui.add(
-                    egui::TextEdit::multiline(&mut note)
-                        .id(note_id.with("editor"))
-                        .desired_width(f32::INFINITY)
-                        .desired_rows(6)
-                        .hint_text("Escreva uma nota privada..."),
-                );
-                if response.changed() {
-                    ui.ctx().data_mut(|data| data.insert_temp(note_id, note));
-                }
-                ui.weak("Nota temporária: não é enviada ao WhatsApp e será perdida ao fechar o aplicativo.");
+                ui.add(egui::TextEdit::multiline(&mut editor.note).desired_width(f32::INFINITY).desired_rows(6).hint_text("Escreva uma nota privada..."));
                 ui.separator();
                 ui.label("Etiquetas");
-                // Keep private tags separate from WhatsApp labels and scoped
-                // to the account and conversation, just like private notes.
-                let tags_id = note_id.with("tags");
-                let draft_id = tags_id.with("draft");
-                let mut tags = ui.ctx().data(|data| data.get_temp::<Vec<String>>(tags_id).unwrap_or_default());
-                let mut draft = ui.ctx().data(|data| data.get_temp::<String>(draft_id).unwrap_or_default());
                 let mut remove = None;
                 ui.horizontal_wrapped(|ui| {
-                    for (index, tag) in tags.iter().enumerate() {
-                        if ui.button(format!("{tag} ×")).on_hover_text("Remover etiqueta").clicked() {
-                            remove = Some(index);
-                        }
+                    for (index, tag) in editor.tags.iter().enumerate() {
+                        if ui.button(format!("{tag} ×")).clicked() { remove = Some(index); }
                     }
                 });
-                if let Some(index) = remove {
-                    tags.remove(index);
-                }
+                if let Some(index) = remove { editor.tags.remove(index); }
+                let tag_id = editor_id.with("tag-draft");
+                let mut tag = ui.ctx().data(|data| data.get_temp::<String>(tag_id).unwrap_or_default());
                 ui.horizontal(|ui| {
-                    let response = ui.add(
-                        egui::TextEdit::singleline(&mut draft)
-                            .id(draft_id.with("editor"))
-                            .desired_width((ui.available_width() - 76.0).max(40.0))
-                            .hint_text("Nova etiqueta"),
-                    );
-                    let enter = response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
-                    if ui.button("Adicionar").clicked() || enter {
-                        let tag: String = draft.trim().chars().take(40).collect();
-                        if !tag.is_empty() && tags.len() < 32 && !tags.iter().any(|existing| existing.to_lowercase() == tag.to_lowercase()) {
-                            tags.push(tag);
-                            draft.clear();
+                    ui.add(egui::TextEdit::singleline(&mut tag).desired_width((ui.available_width()-76.0).max(40.0)).hint_text("Nova etiqueta"));
+                    if ui.button("Adicionar").clicked() {
+                        let value: String = tag.trim().chars().take(40).collect();
+                        if !value.is_empty() && editor.tags.len() < 32 && !editor.tags.iter().any(|t| t.to_lowercase() == value.to_lowercase()) {
+                            editor.tags.push(value);
+                            tag.clear();
                         }
                     }
                 });
-                ui.ctx().data_mut(|data| {
-                    data.insert_temp(tags_id, tags);
-                    data.insert_temp(draft_id, draft);
-                });
-                ui.weak("Etiquetas temporárias, privadas e locais.");
+                ui.ctx().data_mut(|data| data.insert_temp(tag_id, tag));
                 ui.separator();
-                ui.label("Lembretes e checklist");
-                let tasks_id = note_id.with("tasks");
-                let task_draft_id = tasks_id.with("draft");
-                let mut tasks = ui.ctx().data(|data| data.get_temp::<Vec<(String, bool)>>(tasks_id).unwrap_or_default());
-                let mut task_draft = ui.ctx().data(|data| data.get_temp::<String>(task_draft_id).unwrap_or_default());
-                let completed = tasks.iter().filter(|(_, done)| *done).count();
-                ui.weak(format!("{completed}/{} concluídos", tasks.len()));
-                let mut remove_task = None;
-                for (index, (label, done)) in tasks.iter_mut().enumerate() {
+                ui.label("Checklist");
+                ui.weak(format!("{}/{} concluídos", editor.tasks.iter().filter(|(_, done)| *done).count(), editor.tasks.len()));
+                let mut remove = None;
+                for (index, (label, done)) in editor.tasks.iter_mut().enumerate() {
                     ui.push_id(index, |ui| {
                         ui.horizontal(|ui| {
                             ui.checkbox(done, label.as_str());
-                            if ui.small_button("×").on_hover_text("Remover tarefa").clicked() {
-                                remove_task = Some(index);
-                            }
+                            if ui.small_button("×").clicked() { remove = Some(index); }
                         });
                     });
                 }
-                if let Some(index) = remove_task {
-                    tasks.remove(index);
-                }
+                if let Some(index) = remove { editor.tasks.remove(index); }
+                let task_id = editor_id.with("task-draft");
+                let mut task = ui.ctx().data(|data| data.get_temp::<String>(task_id).unwrap_or_default());
                 ui.horizontal(|ui| {
-                    let response = ui.add(
-                        egui::TextEdit::singleline(&mut task_draft)
-                            .id(task_draft_id.with("editor"))
-                            .desired_width((ui.available_width() - 76.0).max(40.0))
-                            .hint_text("Nova tarefa"),
-                    );
-                    let enter = response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
-                    if ui.button("Adicionar").clicked() || enter {
-                        let label: String = task_draft.trim().chars().take(160).collect();
-                        if !label.is_empty() && tasks.len() < 100 {
-                            tasks.push((label, false));
-                            task_draft.clear();
+                    ui.add(egui::TextEdit::singleline(&mut task).desired_width((ui.available_width()-76.0).max(40.0)).hint_text("Nova tarefa"));
+                    if ui.button("Adicionar").clicked() {
+                        let value: String = task.trim().chars().take(160).collect();
+                        if !value.is_empty() && editor.tasks.len() < 100 {
+                            editor.tasks.push((value, false));
+                            task.clear();
                         }
                     }
                 });
-                ui.ctx().data_mut(|data| {
-                    data.insert_temp(tasks_id, tasks);
-                    data.insert_temp(task_draft_id, task_draft);
-                });
-                ui.weak("Checklist temporário, sem notificações agendadas.");
+                ui.ctx().data_mut(|data| data.insert_temp(task_id, task));
+                ui.separator();
+                let dirty = app.workspace_results.get(id).and_then(|r| r.as_ref().ok()) != Some(&editor);
+                if ui.add_enabled(dirty && pending.is_none(), egui::Button::new("Salvar Workspace")).clicked() {
+                    app.backend.send(crate::backend::Command::SaveWorkspace { chat: id.to_owned(), data: editor.clone() });
+                    pending = Some(editor.clone());
+                    status.clear();
+                }
+                if pending.is_some() { ui.label("Salvando..."); }
+                else if dirty { ui.label("Alterações não salvas."); }
+                if !status.is_empty() { ui.label(&status); }
                 ui.separator();
                 ui.label("Respostas rápidas");
             });
+        });
+        ui.ctx().data_mut(|data| {
+            data.insert_temp(editor_id, editor);
+            data.insert_temp(pending_id, pending);
+            data.insert_temp(editor_id.with("status"), status);
+        });
         return;
     }
     egui::ScrollArea::vertical()
